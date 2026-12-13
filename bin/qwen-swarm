@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# qwen-swarm: run several OpenCode tasks in parallel against the local Basalt swarm server.
+#
+# Usage: qwen-swarm [-j N] [-C dir] [-o outdir] [--write] task1.md [task2.md ...]
+#   Each task file is one prompt. Results: <outdir>/<task-name>.out (answer),
+#   .log (stderr), .wall (seconds), .rc (exit code), plus <outdir>/summary.txt.
+#   -j N      parallel workers (default 4, one per server slot)
+#   -C dir    working directory the agents run in (default: current directory)
+#   -o outdir results folder (default: ./swarm-out-<timestamp>)
+#   --write   allow file edits and commands (agent "build" + --auto). Default is the
+#             read-only "plan" agent.
+# Env: QWEN_SWARM_MODEL (default basalt/qwen4-swarm), QWEN_SWARM_URL (default http://127.0.0.1:8094)
+set -uo pipefail
+
+jobs=4 workdir=$PWD outdir="" write=0
+tasks=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -j) jobs=$2; shift 2 ;;
+    -C) workdir=$2; shift 2 ;;
+    -o) outdir=$2; shift 2 ;;
+    --write) write=1; shift ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) tasks+=("$1"); shift ;;
+  esac
+done
+[ ${#tasks[@]} -gt 0 ] || { echo "qwen-swarm: no task files given (see -h)" >&2; exit 2; }
+
+model=${QWEN_SWARM_MODEL:-basalt/qwen4-swarm}
+url=${QWEN_SWARM_URL:-http://127.0.0.1:8094}
+alias_name=${model#*/}
+if ! curl -s -m 3 "$url/v1/models" | grep -q "\"$alias_name\""; then
+  echo "qwen-swarm: server at $url does not serve model '$alias_name'. Start it with: qwen swarm (NVFP4) or qwen stq swarm (STQ)" >&2
+  exit 3
+fi
+
+outdir=${outdir:-$PWD/swarm-out-$(date +%Y%m%d-%H%M%S)}
+mkdir -p "$outdir"
+outdir=$(cd "$outdir" && pwd)
+
+if [ $write = 1 ]; then agent_args=(--agent build --auto); else agent_args=(--agent plan); fi
+
+run_one() {
+  local task=$1 name start rc
+  name=$(basename "${task%.*}")
+  start=$(date +%s.%N)
+  (cd "$workdir" && opencode run -m "$model" "${agent_args[@]}" --archived --title "swarm-$name" \
+      "$(cat "$task")") >"$outdir/$name.out" 2>"$outdir/$name.log"
+  rc=$?
+  echo "$rc" >"$outdir/$name.rc"
+  echo "$(date +%s.%N) - $start" | bc >"$outdir/$name.wall"
+  echo "$name rc=$rc wall=$(cat "$outdir/$name.wall")s"
+}
+
+abs_tasks=()
+for t in "${tasks[@]}"; do
+  [ -f "$t" ] || { echo "qwen-swarm: missing task file $t" >&2; exit 2; }
+  abs_tasks+=("$(cd "$(dirname "$t")" && pwd)/$(basename "$t")")
+done
+
+running=0
+for t in "${abs_tasks[@]}"; do
+  run_one "$t" >>"$outdir/summary.txt" &
+  running=$((running + 1))
+  if [ $running -ge "$jobs" ]; then wait -n; running=$((running - 1)); fi
+done
+wait
+cat "$outdir/summary.txt"
+echo "results: $outdir"

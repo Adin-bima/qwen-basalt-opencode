@@ -1,0 +1,74 @@
+# Local Qwen4 for OpenCode (Basalt)
+
+Run Qwen4-35B-A3B locally on one NVIDIA Blackwell GPU (16 GB is enough) and use it as the model in
+[OpenCode](https://opencode.ai). Engine: [Basalt](https://github.com/jesdga95/basalt). Experts that do not fit in
+VRAM stay in system RAM.
+
+## Easiest: let your coding agent do it
+
+Give your agent (Claude Code, OpenCode, Codex, ...) this message:
+
+> Set up the local Qwen model from https://github.com/Adin-bima/qwen-basalt-opencode for me. Follow its AGENTS.md.
+
+It checks your machine, runs the installer, gives you the model download command and verifies the result.
+
+## By hand
+
+1. Install (everything except the model):
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Adin-bima/qwen-basalt-opencode/main/install.sh | bash
+   ```
+
+2. Download the model pack (19.6 GB, resumable):
+
+   ```sh
+   pip install -U huggingface_hub
+   hf download jesdga/Qwen4-35B-A3B-Basalt Qwen4-35B-A3B-NVFP4.basalt --local-dir ~/models/basalt
+   ```
+
+   Page: https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt. The installer prints the same command and an
+   alternative pack (`~/.config/qwen-basalt/MODELS.txt`).
+
+3. Start the server and check:
+
+   ```sh
+   qwen                                                      # terminal 1, ready in about 1 minute
+   ~/.local/share/qwen-basalt-opencode/scripts/check.sh      # terminal 2 (or scripts/check.sh in a clone)
+   opencode                                                  # use it
+   ```
+
+## Requirements
+
+- Linux x86-64 or arm64, NVIDIA Blackwell GPU (RTX 50xx / RTX PRO Blackwell, compute capability 12.0; DGX Spark 12.1).
+- NVIDIA driver with CUDA 13 support. The CUDA runtime itself comes from pip; no toolkit needed.
+- glibc 2.38+ (Ubuntu 24.04 or newer), Python 3.12+ with `venv`, `curl`, `git`.
+- About 32 GB RAM. Tested: RTX 5070 Ti 16 GB, 30 GB RAM, OpenCode 2.5.1, Basalt v0.7.3.
+
+## What gets installed
+
+| Where | What |
+|---|---|
+| `~/opt/basalt/basalt-v0.7.3-linux-x64/` | Basalt engine + `.venv` with the CUDA 13 runtime |
+| `~/.config/qwen-basalt/` | server configs `qwen4-{nvfp4,stq}{,-par,-swarm}.json`, `MODELS.txt`, local-model rules |
+| `~/.local/bin/qwen`, `qwen-swarm` | start the server; run prompt files in parallel |
+| `~/.config/opencode/opencode.json` | provider `basalt` (merged, backup kept), default model `basalt/qwen4` |
+| `~/.config/opencode/plugin/noop-guard.js` | stops Qwen looping on `return "end"` tool calls |
+
+Paths can be changed with env vars; see the top of `install.sh`.
+
+## Modes
+
+| Command | Slots x context | Use |
+|---|---|---|
+| `qwen` | 3, sharing 512k | OpenCode: main agent + subagents |
+| `qwen par` | 2 x 320k | two long sessions |
+| `qwen swarm` | 4 x 128k | `qwen-swarm` batch jobs (model `basalt/qwen4-swarm`) |
+| `qwen stq [par\|swarm]` | same | STQ 3.0 bpw pack instead of NVFP4 |
+
+All modes use port 8094, so only one runs at a time.
+
+Why NVFP4 is the default (measured on a 5070 Ti): 254 vs 186 tokens/s across 4 swarm slots, closer to BF16
+(KLD 0.072 vs 0.133), about 40% fewer thinking tokens on the same coding eval. STQ is faster on a single slot
+(380 vs 288 tokens/s). Thinking is capped at 8192 tokens per reply in the NVFP4 configs to stop long
+"no wait..." loops.

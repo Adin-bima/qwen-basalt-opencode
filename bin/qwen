@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# qwen: start the local Qwen4-35B-A3B server (Basalt) on 127.0.0.1:8094.
+#
+# Usage: qwen [nv|stq] [par|swarm]
+#   nv     NVFP4 pack (default)          stq    community STQ 3.0 bpw pack
+#   (none) 3 slots, 512k shared context  par    2 slots x 320k   swarm  4 slots x 128k (alias qwen4-swarm)
+# Env: QWEN_BASALT_HOME (default ~/opt/basalt), QWEN_CONFIG_DIR (default ~/.config/qwen-basalt)
+set -euo pipefail
+
+home=${QWEN_BASALT_HOME:-$HOME/opt/basalt}
+cfgdir=${QWEN_CONFIG_DIR:-$HOME/.config/qwen-basalt}
+pack=nvfp4 mode=""
+for a in "$@"; do
+  case $a in
+    nv) pack=nvfp4 ;;
+    stq) pack=stq ;;
+    par) mode=-par ;;
+    swarm) mode=-swarm ;;
+    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    *) echo "usage: qwen [nv|stq] [par|swarm]" >&2; exit 2 ;;
+  esac
+done
+
+cfg=$cfgdir/qwen4-$pack$mode.json
+[ -f "$cfg" ] || { echo "qwen: missing config $cfg (run install.sh again)" >&2; exit 1; }
+model=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["models"][0]["model"])' "$cfg")
+if [ ! -f "$model" ]; then
+  echo "qwen: model file not found: $model" >&2
+  echo "Download it first, see: $cfgdir/MODELS.txt" >&2
+  exit 1
+fi
+
+dir=$(ls -d "$home"/basalt-v*-linux-* 2>/dev/null | sort -V | tail -n 1)
+[ -n "$dir" ] || { echo "qwen: no Basalt install under $home (run install.sh)" >&2; exit 1; }
+cuda_lib=$(ls -d "$dir"/.venv/lib/python3*/site-packages/nvidia/cu13/lib 2>/dev/null | head -n 1)
+
+echo "config: $cfg"
+cd "$dir"
+LD_LIBRARY_PATH="$cuda_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" PATH="$dir/.venv/bin:$PATH" \
+  exec bin/basalt serve --config "$cfg"
