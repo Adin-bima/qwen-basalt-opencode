@@ -97,7 +97,25 @@ Why NVFP4 is the default (measured on a 5070 Ti): 254 vs 186 tokens/s across 4 s
 (380 vs 288 tokens/s). Thinking is capped at 8192 tokens per reply in the NVFP4 configs to stop long
 "no wait..." loops.
 
+## Credits
+
+This repo only glues other people's work together. Nothing below is bundled here; the installer downloads each
+piece from its own source, under its own license.
+
+| Project | Used for | Source | License |
+|---|---|---|---|
+| Basalt, by Jesús Gulfo | inference engine and server | https://github.com/jesdga95/basalt ([site](https://basalt.jgulfo.com)) | MIT |
+| Qwen4-35B-A3B, by the Qwen team (Alibaba) | the model | https://huggingface.co/Qwen/Qwen4-35B-A3B | Apache-2.0 |
+| Qwen4-35B-A3B Basalt packs (NVFP4), by jesdga | default model pack | https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt | Apache-2.0 |
+| Qwen4-35B-A3B STQ packs, by florian862-art | optional model pack | https://huggingface.co/florian862-art/Qwen4-35B-A3B-STQ-Basalt | Apache-2.0 |
+| DFlash 2 drafter, by RadixArk | speculative decoding, inside the packs | https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4 | see source |
+| OpenCode | coding agent that uses the model | https://github.com/anomalyco/opencode ([site](https://opencode.ai)) | MIT |
+| NVIDIA CUDA runtime and cuBLAS wheels | GPU libraries in Basalt's venv | https://pypi.org/project/nvidia-cuda-runtime/, https://pypi.org/project/nvidia-cublas/ | NVIDIA license |
+| Hugging Face Hub CLI (`hf`) | model download | https://github.com/huggingface/huggingface_hub | Apache-2.0 |
+
+Basalt's Python dependencies come from its own `requirements.txt`; its third-party notices are in
+`THIRD_PARTY_LICENSES` inside the Basalt release. Performance numbers in this README are our own measurements.
+
 ## License
 
-MIT for the scripts and configs in this repo. Basalt, OpenCode and the model packs are downloaded from
-their own sources and keep their own licenses.
+MIT for the scripts and configs in this repo (see `LICENSE`). The projects above keep their own licenses.
