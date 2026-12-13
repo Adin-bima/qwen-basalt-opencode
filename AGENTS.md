@@ -29,7 +29,14 @@ Ask the user only where a step below says so.
    1 minute when the log shows the server listening on 127.0.0.1:8094). If you run it yourself, run it in the
    background and read its log.
 
-5. **Verify**: `~/.local/share/qwen-basalt-opencode/scripts/check.sh` (or `scripts/check.sh` in the clone).
+5. **Project rules: tell the user this clearly.** The model does not work well on a real codebase without
+   written rules (it loops while waiting, over-thinks, edits the wrong place, ignores team conventions).
+   The installer added the generic local-model rules. The user still needs a task router for their project:
+   copy `opencode/task-router.example.md`, fill it in for their repo (task type -> files to read first -> hard
+   rules, about 5 KB), and add its path to `instructions` in `~/.config/opencode/opencode.json`. Offer to draft it
+   from their repo's AGENTS.md / docs; ask before writing it into their project.
+
+6. **Verify**: `~/.local/share/qwen-basalt-opencode/scripts/check.sh` (or `scripts/check.sh` in the clone).
    Every line must say `ok`. Then tell the user to run `opencode` in a project folder.
 
 ## When something fails

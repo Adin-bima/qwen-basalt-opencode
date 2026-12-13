@@ -12,6 +12,26 @@ Give your agent (Claude Code, OpenCode, Codex, ...) this message:
 
 It checks your machine, runs the installer, gives you the model download command and verifies the result.
 
+## Important: the model needs your project rules
+
+Out of the box this model is **not** good enough to work on a real codebase unattended. Without written rules it
+loops while "waiting" (calling tools that do nothing), burns hundreds of thousands of thinking tokens on
+"Decision... no wait", reads files one by one instead of searching, edits the wrong checkout, rewrites existing
+components instead of reusing them and ignores team conventions it was never shown. We saw every one of these.
+
+What fixed it for us, and what you need too:
+
+1. **Local-model rules** (installed for you): `~/.config/qwen-basalt/local-model-rules.md`, loaded in every
+   OpenCode session. Waiting, stopping, edit budget, "decide once".
+2. **A task router for your project** (you write this): a small file (about 5 KB) that maps each task type to the
+   files the model must read first and the hard rules for it. Qwen in OpenCode only sees `AGENTS.md` and the
+   `instructions` files; it does not discover skills, long docs or memory notes by itself.
+   Start from [`opencode/task-router.example.md`](opencode/task-router.example.md), add its path to `instructions`
+   in `~/.config/opencode/opencode.json`, and add one line each time the model makes a new mistake.
+3. **Guard plugin** (installed for you): `noop-guard.js` refuses the no-op tool calls behind the waiting loop.
+
+Skip step 2 and expect the model to get lost on anything bigger than a single-file change.
+
 ## By hand
 
 1. Install (everything except the model):
