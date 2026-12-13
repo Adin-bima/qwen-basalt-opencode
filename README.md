@@ -23,14 +23,18 @@ What fixed it for us, and what you need too:
 
 1. **Local-model rules** (installed for you): `~/.config/qwen-basalt/local-model-rules.md`, loaded in every
    OpenCode session. Waiting, stopping, edit budget, "decide once".
-2. **A task router for your project** (you write this): a small file (about 5 KB) that maps each task type to the
-   files the model must read first and the hard rules for it. Qwen in OpenCode only sees `AGENTS.md` and the
+2. **Your project's rules and conventions, written down** (you write this): code conventions (folder structure,
+   naming, which shared components / helpers / types to reuse, styling, i18n, error handling), test rules, git
+   rules (branch, commit, PR), ticket workflow, and what is forbidden. Put the essentials in the repo's
+   `AGENTS.md` and a small task router (about 5 KB) that maps each task type to the files the model must read
+   first and the hard rules for it. Qwen in OpenCode only sees `AGENTS.md` and the
    `instructions` files; it does not discover skills, long docs or memory notes by itself.
    Start from [`opencode/task-router.example.md`](opencode/task-router.example.md), add its path to `instructions`
    in `~/.config/opencode/opencode.json`, and add one line each time the model makes a new mistake.
 3. **Guard plugin** (installed for you): `noop-guard.js` refuses the no-op tool calls behind the waiting loop.
 
-Skip step 2 and expect the model to get lost on anything bigger than a single-file change.
+Skip step 2 and expect the model to get lost on anything bigger than a single-file change. A strong cloud model
+guesses missing conventions from the code; this one does not. Whatever is not written down, it will do its own way.
 
 ## By hand
 

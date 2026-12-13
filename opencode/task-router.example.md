@@ -26,6 +26,15 @@ Before you start, find the task type below and read the files it names. Do not r
 - **Ticket / issue work** -> `<repo>/docs/ticket-workflow.md`
   - Read the ticket with `<script>`; move status only with `<script>`.
 
+## Conventions (one line each; link the long doc)
+
+- Structure: `<where modules, pages, hooks, types live>`; new files follow the nearest sibling's layout.
+- Reuse: shared components in `<path>`, helpers in `<path>`, shared types in `<path>`. Search before writing new.
+- Naming: `<files kebab-case, components PascalCase, hooks useX, ...>`.
+- Styling: `<Tailwind classes / design tokens only, no inline styles, ...>`.
+- Errors and logging: `<how API errors are thrown and shown>`.
+- Git: branch `<pattern>`, commit message `<format>`, PR target `<branch>`. Forbidden: `<force push, editing generated files, ...>`.
+
 ## Always
 
 - Work in the checkout and branch the task names. Check the branch before the first edit.

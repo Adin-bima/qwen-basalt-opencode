@@ -31,7 +31,10 @@ Ask the user only where a step below says so.
 
 5. **Project rules: tell the user this clearly.** The model does not work well on a real codebase without
    written rules (it loops while waiting, over-thinks, edits the wrong place, ignores team conventions).
-   The installer added the generic local-model rules. The user still needs a task router for their project:
+   The installer added the generic local-model rules. The user still needs their project's rules and
+   conventions written down: code conventions (structure, naming, components/helpers/types to reuse, styling,
+   i18n, error handling), test rules, git rules, ticket workflow, and what is forbidden, in the repo's `AGENTS.md`
+   plus a task router:
    copy `opencode/task-router.example.md`, fill it in for their repo (task type -> files to read first -> hard
    rules, about 5 KB), and add its path to `instructions` in `~/.config/opencode/opencode.json`. Offer to draft it
    from their repo's AGENTS.md / docs; ask before writing it into their project.
