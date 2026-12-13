@@ -96,3 +96,8 @@ Why NVFP4 is the default (measured on a 5070 Ti): 254 vs 186 tokens/s across 4 s
 (KLD 0.072 vs 0.133), about 40% fewer thinking tokens on the same coding eval. STQ is faster on a single slot
 (380 vs 288 tokens/s). Thinking is capped at 8192 tokens per reply in the NVFP4 configs to stop long
 "no wait..." loops.
+
+## License
+
+MIT for the scripts and configs in this repo. Basalt, OpenCode and the model packs are downloaded from
+their own sources and keep their own licenses.
